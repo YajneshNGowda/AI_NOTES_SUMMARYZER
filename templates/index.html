@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NoteAI — Intelligent Study Summarizer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:ital,wght@0,300;0,400;0,500;1,300&family=Fraunces:ital,opsz,wght@0,9..144,300;1,9..144,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body>
+
+  <!-- Animated neural background -->
+  <canvas id="bg-canvas"></canvas>
+  <div class="grain"></div>
+  <div class="scanlines"></div>
+
+  <div class="wrapper">
+
+    <!-- ════════════════════ HEADER ════════════════════ -->
+    <header class="site-header">
+
+      <div class="logo">
+        <svg class="logo-icon" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="18" cy="18" r="16.5" stroke="#00e6be" stroke-width="1.2" stroke-dasharray="5 2.5"/>
+          <circle cx="18" cy="18" r="6" fill="#00e6be" opacity="0.12"/>
+          <circle cx="18" cy="18" r="3" fill="#00e6be"/>
+          <line x1="18" y1="1.5" x2="18" y2="12"  stroke="#00e6be" stroke-width="1.5" stroke-linecap="round"/>
+          <line x1="18" y1="24" x2="18" y2="34.5" stroke="#00e6be" stroke-width="1.5" stroke-linecap="round"/>
+          <line x1="1.5" y1="18" x2="12"  y2="18" stroke="#00e6be" stroke-width="1.5" stroke-linecap="round"/>
+          <line x1="24"  y1="18" x2="34.5" y2="18" stroke="#00e6be" stroke-width="1.5" stroke-linecap="round"/>
+          <line x1="6"  y1="6"  x2="12.5" y2="12.5" stroke="#00e6be" stroke-width="1" opacity="0.5"/>
+          <line x1="30" y1="30" x2="23.5" y2="23.5" stroke="#00e6be" stroke-width="1" opacity="0.5"/>
+        </svg>
+        <div class="logo-wordmark">
+          <span class="logo-name">NoteAI</span>
+          <span class="logo-ver">v2.1.0 · AIML Engine</span>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <div class="nav-pills">
+          <button class="nav-pill active" data-tab="analyze">Analyze</button>
+          <button class="nav-pill" data-tab="history">History</button>
+          <button class="nav-pill" data-tab="api">API Docs</button>
+        </div>
+      </nav>
+
+      <div class="header-status">
+        <div class="status-row">
+          <span class="dot teal"></span>
+          <span>AIML Core · Online</span>
+        </div>
+        <div class="status-row">
+          <span class="dot blue"></span>
+          <span>Flask API · Port 5000</span>
+        </div>
+      </div>
+
+    </header>
+
+    <!-- ═══════════════ TAB: ANALYZE ═══════════════ -->
+    <section class="tab active" id="tab-analyze">
+
+      <!-- Hero -->
+      <div class="hero">
+        <div class="hero-badge">
+          <span class="badge-pulse"></span>
+          Neural Language Processing · Active
+        </div>
+        <h1>Study Notes<br/><em>Transformed</em><br/>by Intelligence</h1>
+        <p class="hero-desc">
+          Feed raw notes into the AIML pipeline — get structured summaries,
+          flashcards, quizzes &amp; exam prep generated in seconds.
+        </p>
+        <div class="stack-pills">
+          <span class="stack-pill">Python 3.11</span>
+          <span class="stack-pill">Flask REST API</span>
+          <span class="stack-pill">AIML · NLP</span>
+          <span class="stack-pill">Claude LLM</span>
+          <span class="stack-pill">NLTK · spaCy</span>
+        </div>
+      </div>
+
+      <!-- Metrics bar -->
+      <div class="metrics-bar">
+        <div class="metric">
+          <span class="metric-val" id="mWords">0</span>
+          <span class="metric-lbl">Words</span>
+        </div>
+        <span class="metric-sep">·</span>
+        <div class="metric">
+          <span class="metric-val" id="mSents">0</span>
+          <span class="metric-lbl">Sentences</span>
+        </div>
+        <span class="metric-sep">·</span>
+        <div class="metric">
+          <span class="metric-val" id="mRead">0m</span>
+          <span class="metric-lbl">Read Time</span>
+        </div>
+        <span class="metric-sep">·</span>
+        <div class="metric">
+          <span class="metric-val" id="mCompress">—</span>
+          <span class="metric-lbl">Compression</span>
+        </div>
+        <span class="metric-sep">·</span>
+        <div class="metric">
+          <span class="metric-val" id="mCount">0</span>
+          <span class="metric-lbl">Analyses</span>
+        </div>
+      </div>
+
+      <!-- Workspace -->
+      <div class="workspace">
+
+        <!-- LEFT COLUMN — input + examples -->
+        <div class="col">
+
+          <!-- Notes input panel -->
+          <div class="panel">
+            <div class="panel-bar">
+              <div class="traffic-lights"><span class="tl r"></span><span class="tl y"></span><span class="tl g"></span></div>
+              <span class="panel-title">notes_input.txt</span>
+              <button class="icon-btn" id="clearBtn" title="Clear">✕ Clear</button>
+            </div>
+            <textarea
+              id="notesInput"
+              class="notes-area"
+              spellcheck="false"
+              placeholder="# Paste your study notes here&#10;&#10;Lecture notes, textbook passages, research papers,&#10;or any academic content...&#10;&#10;Tip: Ctrl+Enter to run analysis"
+            ></textarea>
+            <div class="panel-footer">
+              <span class="panel-footer-info" id="charInfo">0 chars</span>
+              <button class="upload-btn" onclick="document.getElementById('fileInput').click()">↑ Upload .txt / .md</button>
+              <input type="file" id="fileInput" accept=".txt,.md" style="display:none" />
+            </div>
+          </div>
+
+          <!-- Example datasets -->
+          <div class="panel">
+            <div class="panel-bar">
+              <div class="traffic-lights"><span class="tl r"></span><span class="tl y"></span><span class="tl g"></span></div>
+              <span class="panel-title">sample_datasets/</span>
+            </div>
+            <div class="examples-grid">
+              <button class="example-btn" data-key="biology">
+                <span class="ex-emoji">🧬</span>
+                <span class="ex-label">Cell Biology</span>
+                <span class="ex-meta">Mitosis · ~420 words</span>
+              </button>
+              <button class="example-btn" data-key="history">
+                <span class="ex-emoji">🏛️</span>
+                <span class="ex-label">World War II</span>
+                <span class="ex-meta">History · ~380 words</span>
+              </button>
+              <button class="example-btn" data-key="physics">
+                <span class="ex-emoji">⚛️</span>
+                <span class="ex-label">Quantum Mechanics</span>
+                <span class="ex-meta">Physics · ~350 words</span>
+              </button>
+              <button class="example-btn" data-key="cs">
+                <span class="ex-emoji">💻</span>
+                <span class="ex-label">Data Structures</span>
+                <span class="ex-meta">CS · ~400 words</span>
+              </button>
+            </div>
+          </div>
+
+        </div><!-- /col left -->
+
+        <!-- RIGHT COLUMN — controls -->
+        <div class="col">
+
+          <!-- Mode selector -->
+          <div class="panel">
+            <div class="panel-bar">
+              <div class="traffic-lights"><span class="tl r"></span><span class="tl y"></span><span class="tl g"></span></div>
+              <span class="panel-title">analysis_mode.config</span>
+            </div>
+            <div class="modes">
+              <button class="mode-btn active" data-mode="summary">
+                <span class="mode-glyph">◈</span>
+                <div class="mode-info"><span class="mode-name">Summary</span><span class="mode-desc">Structured overview + keywords</span></div>
+                <span class="mode-tag">NLP</span>
+              </button>
+              <button class="mode-btn" data-mode="keypoints">
+                <span class="mode-glyph">◆</span>
+                <div class="mode-info"><span class="mode-name">Key Points</span><span class="mode-desc">Ranked essential ideas</span></div>
+                <span class="mode-tag">EXTRACT</span>
+              </button>
+              <button class="mode-btn" data-mode="flashcards">
+                <span class="mode-glyph">◇</span>
+                <div class="mode-info"><span class="mode-name">Flashcards</span><span class="mode-desc">Q&amp;A pairs for active recall</span></div>
+                <span class="mode-tag">ML</span>
+              </button>
+              <button class="mode-btn" data-mode="mindmap">
+                <span class="mode-glyph">◉</span>
+                <div class="mode-info"><span class="mode-name">Mind Map</span><span class="mode-desc">Hierarchical concept structure</span></div>
+                <span class="mode-tag">GRAPH</span>
+              </button>
+              <button class="mode-btn" data-mode="quiz">
+                <span class="mode-glyph">◎</span>
+                <div class="mode-info"><span class="mode-name">Quiz Generator</span><span class="mode-desc">Multiple choice + explanations</span></div>
+                <span class="mode-tag">AIML</span>
+              </button>
+              <button class="mode-btn" data-mode="eli5">
+                <span class="mode-glyph">○</span>
+                <div class="mode-info"><span class="mode-name">Simplify (ELI5)</span><span class="mode-desc">Beginner-friendly language</span></div>
+                <span class="mode-tag">NLG</span>
+              </button>
+              <button class="mode-btn" data-mode="exam">
+                <span class="mode-glyph">▣</span>
+                <div class="mode-info"><span class="mode-name">Exam Prep</span><span class="mode-desc">Study guide + practice Q&amp;A</span></div>
+                <span class="mode-tag">ADV</span>
+              </button>
+              <button class="mode-btn" data-mode="timeline">
+                <span class="mode-glyph">▷</span>
+                <div class="mode-info"><span class="mode-name">Timeline</span><span class="mode-desc">Chronological extraction</span></div>
+                <span class="mode-tag">IE</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Parameters -->
+          <div class="panel">
+            <div class="panel-bar">
+              <div class="traffic-lights"><span class="tl r"></span><span class="tl y"></span><span class="tl g"></span></div>
+              <span class="panel-title">model_params.json</span>
+            </div>
+            <div class="params">
+
+              <div class="param">
+                <label class="param-label">Output Length</label>
+                <div class="segmented" id="lengthSeg">
+                  <button class="seg-btn" data-val="concise">Concise</button>
+                  <button class="seg-btn active" data-val="standard">Standard</button>
+                  <button class="seg-btn" data-val="detailed">Detailed</button>
+                </div>
+              </div>
+
+              <div class="param">
+                <label class="param-label">Temperature <span style="color:var(--muted);font-size:10px">(creativity)</span></label>
+                <div class="slider-row">
+                  <input type="range" class="ai-slider" id="tempSlider" min="0" max="10" value="7" />
+                  <span class="slider-display" id="tempDisplay">0.7</span>
+                </div>
+              </div>
+
+              <div class="param">
+                <label class="param-label">Processing Engine</label>
+                <select class="ai-select" id="engineSel">
+                  <option value="claude">Claude Sonnet (Primary)</option>
+                  <option value="nltk">NLTK Extraction (Local · Offline)</option>
+                  <option value="hybrid">Hybrid · NLTK + Claude</option>
+                </select>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- Run button -->
+          <button class="run-btn" id="runBtn">
+            <div class="run-inner">
+              <div class="run-icon-wrap">
+                <svg id="runIcon" width="20" height="20" viewBox="0 0 20 20" fill="none">
+                  <polygon points="4,2 18,10 4,18" fill="currentColor"/>
+                </svg>
+                <svg id="spinIcon" class="spin-svg hidden" width="20" height="20" viewBox="0 0 20 20" fill="none">
+                  <circle cx="10" cy="10" r="7" stroke="currentColor" stroke-width="2" stroke-dasharray="22 11"/>
+                </svg>
+              </div>
+              <div class="run-text">
+                <span class="run-label" id="runLabel">Run Analysis</span>
+                <span class="run-hint">Ctrl + Enter</span>
+              </div>
+              <span class="run-arrow">→</span>
+            </div>
+          </button>
+
+        </div><!-- /col right -->
+      </div><!-- /workspace -->
+
+      <!-- Error panel -->
+      <div class="error-panel" id="errorPanel" style="display:none">
+        <span class="error-icon">⚠</span>
+        <span id="errorText">Error</span>
+        <button class="icon-btn" id="closeError" style="margin-left:auto">✕</button>
+      </div>
+
+      <!-- Output terminal -->
+      <div class="terminal" id="terminal" style="display:none">
+        <div class="term-bar">
+          <div class="traffic-lights"><span class="tl r"></span><span class="tl y"></span><span class="tl g"></span></div>
+          <span class="term-path">
+            noteai@python:~/output$ <span class="cmd" id="termCmd">summary --length standard</span>
+          </span>
+          <div class="term-actions">
+            <button class="icon-btn" id="copyBtn">⎘ Copy</button>
+            <button class="icon-btn" id="exportBtn">↓ Export</button>
+            <button class="icon-btn" id="closeTermBtn">✕</button>
+          </div>
+        </div>
+        <div class="term-body" id="termBody"></div>
+        <div class="term-footer">
+          <span id="termInfo">Ready</span>
+          <span>NoteAI AIML Engine · Python + Flask</span>
+        </div>
+      </div>
+
+    </section><!-- /tab-analyze -->
+
+    <!-- ═══════════════ TAB: HISTORY ═══════════════ -->
+    <section class="tab" id="tab-history">
+      <div class="history-empty" id="histEmpty">
+        <div class="empty-glyph">◈</div>
+        <h3>No analyses yet</h3>
+        <p>Run your first analysis to see history here</p>
+      </div>
+      <div class="history-list" id="histList"></div>
+    </section>
+
+    <!-- ═══════════════ TAB: API DOCS ═══════════════ -->
+    <section class="tab" id="tab-api">
+      <div class="api-docs">
+
+        <div class="api-hero">
+          <h2>REST API Reference</h2>
+          <p>
+            NoteAI exposes a clean Python Flask REST API.
+            Start the server with <code>python app.py</code> and it runs on <code>http://localhost:5000</code>.
+          </p>
+        </div>
+
+        <!-- POST /api/analyze -->
+        <div class="endpoint-card">
+          <div class="endpoint-head">
+            <span class="method post">POST</span>
+            <code class="endpoint-path">/api/analyze</code>
+            <span class="endpoint-note">Primary analysis endpoint</span>
+          </div>
+          <div class="endpoint-body">
+            <div class="code-block">
+              <div class="code-label">Request Body</div>
+              <pre><code>{
+  "notes":       "string — your study content",
+  "mode":        "summary | keypoints | flashcards | mindmap | quiz | eli5 | exam | timeline",
+  "length":      "concise | standard | detailed",
+  "temperature": 0.7,
+  "engine":      "claude | nltk | hybrid"
+}</code></pre>
+            </div>
+            <div class="code-block">
+              <div class="code-label">Response</div>
+              <pre><code>{
+  "status": "success",
+  "mode":   "summary",
+  "result": "### Topic Title\n\n...",
+  "meta": {
+    "input_words":    245,
+    "output_words":    87,
+    "compression":   "64%",
+    "model":         "Claude Sonnet",
+    "processing_ms": 1240,
+    "top_keywords":  ["mitosis", "cell", ...]
+  }
+}</code></pre>
+            </div>
+          </div>
+        </div>
+
+        <!-- GET /api/status -->
+        <div class="endpoint-card">
+          <div class="endpoint-head">
+            <span class="method get">GET</span>
+            <code class="endpoint-path">/api/status</code>
+            <span class="endpoint-note">Server health check</span>
+          </div>
+          <div class="endpoint-body">
+            <div class="code-block">
+              <div class="code-label">Response</div>
+              <pre><code>{
+  "status":  "online",
+  "version": "2.1.0",
+  "uptime":  "3h 24m",
+  "engines": {
+    "claude": "available",
+    "nltk":   "available",
+    "hybrid": "available"
+  }
+}</code></pre>
+            </div>
+          </div>
+        </div>
+
+        <!-- POST /api/nlp/extract -->
+        <div class="endpoint-card">
+          <div class="endpoint-head">
+            <span class="method post">POST</span>
+            <code class="endpoint-path">/api/nlp/extract</code>
+            <span class="endpoint-note">Local NLTK extraction — no LLM</span>
+          </div>
+          <div class="endpoint-body">
+            <div class="code-block">
+              <div class="code-label">Python Example</div>
+              <pre><code>import requests
+
+res = requests.post("http://localhost:5000/api/analyze", json={
+    "notes":       "Mitosis is the process of cell division...",
+    "mode":        "flashcards",
+    "length":      "standard",
+    "temperature": 0.7,
+    "engine":      "hybrid"
+})
+
+data = res.json()
+print(data["result"])
+print(data["meta"]["compression"])</code></pre>
+            </div>
+          </div>
+        </div>
+
+        <!-- Setup -->
+        <div class="setup-card">
+          <h3>Quick Start</h3>
+          <div class="code-block">
+            <div class="code-label">Terminal</div>
+            <pre><code># Install dependencies
+pip install -r requirements.txt
+
+# Configure API key
+echo "ANTHROPIC_API_KEY=sk-ant-..." > .env
+
+# Download NLTK resources
+python -c "import nltk; nltk.download('punkt'); nltk.download('stopwords')"
+
+# Start Flask server
+python app.py
+# → http://localhost:5000
+
+# Open frontend (separate terminal or browser)
+# open templates/index.html   (or served by Flask at /)</code></pre>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer class="site-footer">
+      <div>
+        <span class="footer-logo">NoteAI</span>
+        <span class="footer-sep"> · </span>
+        <span>Intelligent Study Assistant</span>
+      </div>
+      <div>Python · Flask · AIML · NLTK · Claude API · spaCy</div>
+    </footer>
+
+  </div><!-- .wrapper -->
+
+  <script src="/static/js/app.js"></script>
+</body>
+</html>
